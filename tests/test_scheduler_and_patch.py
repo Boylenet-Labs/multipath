@@ -37,9 +37,14 @@ def test_scheduler_key_design_guards() -> None:
         "USBC_BLEST_LAMBDA_NUM\t\t11ULL",
         "USBC_BLEST_LAMBDA_DEN\t\t10ULL",
         "BUILD_BUG_ON(sizeof(struct mptcp_sched_ops) != 128);",
+        "MPTCP_USBC_BLEST_VERIFY_BTF_ABI();",
+        "tcp_rtx_and_write_queues_empty",
+        "usbc_blest_set_timeout",
+        "after64(wnd_end, snd_nxt)",
         "check_mul_overflow",
         "check_add_overflow",
         'no snd_wnd == 0 filter',
+        "return mptcp_register_scheduler(&mptcp_sched_usbc_blest);",
     ):
         assert token in text, f"missing invariant token: {token}"
 

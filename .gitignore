@@ -10,6 +10,7 @@ modules.order
 .cache.mk
 .*.cmd
 .tmp_versions/
+scheduler/mptcp_usbc_blest_btf_abi.h
 
 # eBPF build outputs
 bpf/vmlinux.h

@@ -30,7 +30,7 @@ jobs:
           bash -n examples/mptcpd/setup-mptcp-endpoints.sh.example
 
       - name: Ruff lint
-        run: ruff check bpf/mptcp-upgrade-ctl.py routing tools benchmarks tests .github/scripts
+        run: ruff check bpf/mptcp-upgrade-ctl.py routing scheduler/gen_btf_abi.py tools benchmarks tests .github/scripts
 
       - name: Pytest suite
         run: pytest -q
@@ -57,9 +57,9 @@ jobs:
       - name: Optional out-of-tree scheduler header compile check
         run: |
           KDIR="/lib/modules/$(uname -r)/build"
-          if [ -d "$KDIR" ]; then
-            make -C scheduler KDIR="$KDIR" all || echo "Note: standalone shadow struct layout targets Linux 7.0.0-48 BTF"
+          if [ -d "$KDIR" ] && command -v bpftool >/dev/null && [ -r /sys/kernel/btf/vmlinux ]; then
+            make -C scheduler KDIR="$KDIR" BTF=/sys/kernel/btf/vmlinux all
             make -C scheduler KDIR="$KDIR" clean
           else
-            echo "Skipping scheduler compile check: kernel headers unavailable"
+            echo "Skipping scheduler compile check: kernel headers, bpftool, or /sys/kernel/btf/vmlinux unavailable"
           fi

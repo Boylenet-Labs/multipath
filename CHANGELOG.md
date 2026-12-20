@@ -31,4 +31,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `usbc_blest` scheduler behavior and added 4 objective modes (PR #3, `791c47d`).
 - Added build-time BTF ABI verification and S1-S10 scheduler correctness fixes (PR #4, `9191eb0`).
 
-[Unreleased]: https://github.com/mcboyle/boylenet-multipath/compare/main...HEAD
+[Unreleased]: https://github.com/Boylenet-Labs/multipath/compare/main...HEAD

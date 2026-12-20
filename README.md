@@ -1,6 +1,6 @@
 # Boylenet Multipath
 
-[![CI](https://github.com/mcboyle/boylenet-multipath/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mcboyle/boylenet-multipath/actions/workflows/ci.yml)
+[![CI](https://github.com/Boylenet-Labs/multipath/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Boylenet-Labs/multipath/actions/workflows/ci.yml)
 [![License: GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSE)
 
 Asymmetric **USB-C + Ethernet MPTCP** multipath scheduler, transparent cgroup-v2
@@ -284,6 +284,6 @@ sudo ./benchmarks/run_netns_bench.sh \
 
 ## Related Repositories
 
-- [`mcboyle/boylenet-usbc-net`](https://github.com/mcboyle/boylenet-usbc-net) — Linux `xhci_dbc` USB-C target/host networking drivers, XDP transit, and micro-benchmarks.
-- [`mcboyle/boylenet-turing`](https://github.com/mcboyle/boylenet-turing) — Legacy NVIDIA Turing (SM75) Tensor Core kernels, inference patches, and 25GbE RoCEv2 KV-cache benchmarks.
-- [`mcboyle/boylenet-security-showcase`](https://github.com/mcboyle/boylenet-security-showcase) — Security controls, OPSEC hygiene gates, and verification showcases.
+- [`Boylenet-Labs/usbc-net`](https://github.com/Boylenet-Labs/usbc-net) — Linux `xhci_dbc` USB-C target/host networking drivers, XDP transit, and micro-benchmarks.
+- [`Boylenet-Labs/turing`](https://github.com/Boylenet-Labs/turing) — Legacy NVIDIA Turing (SM75) Tensor Core kernels, inference patches, and 25GbE RoCEv2 KV-cache benchmarks.
+- [`Boylenet-Labs/security-showcase`](https://github.com/Boylenet-Labs/security-showcase) — Security controls, OPSEC hygiene gates, and verification showcases.

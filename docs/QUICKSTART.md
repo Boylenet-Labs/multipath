@@ -11,8 +11,8 @@ Reproducible local verification (OPSEC self-test, receipt integrity, README-vs-r
 ## 1. Clone & Install Verification Tools
 
 ```bash
-git clone https://github.com/mcboyle/boylenet-multipath.git
-cd boylenet-multipath
+git clone https://github.com/Boylenet-Labs/multipath.git
+cd multipath
 python3 -m pip install pytest ruff
 ```
 

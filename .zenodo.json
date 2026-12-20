@@ -32,5 +32,5 @@
       "resource_type": "software"
     }
   ],
-  "notes": "Zenodo archival metadata for Boylenet-Labs/multipath release v1.0.0 (transferred and renamed from mcboyle/boylenet-multipath; includes PR #6 repository maturity pack from cf92594c7e94fab0516f85e48a901f2d4383c189 on top of a65369bc071f9da182c48cf931af65008e2e324a; 5/5 receipt SHA-256s verified). Loading usbc_blest requires kernel patch 0003 (stock Ubuntu 7.0.0-48-generic lacks the five EXPORT_SYMBOL_GPL symbols and shifts struct offsets by +16 B)."
+  "notes": "Zenodo archival metadata for Boylenet-Labs/multipath release v1.0.0 (canonical repository: https://github.com/Boylenet-Labs/multipath; includes PR #6 repository maturity pack from cf92594c7e94fab0516f85e48a901f2d4383c189 on top of a65369bc071f9da182c48cf931af65008e2e324a; 5/5 receipt SHA-256s verified). Loading usbc_blest requires kernel patch 0003 (stock Ubuntu 7.0.0-48-generic lacks the five EXPORT_SYMBOL_GPL symbols and shifts struct offsets by +16 B)."
 }

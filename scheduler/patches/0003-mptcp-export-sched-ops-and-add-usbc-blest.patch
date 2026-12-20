@@ -910,6 +910,17 @@ index 0000000..0000000
 +MODULE_LICENSE("GPL");
 +MODULE_DESCRIPTION("Boylenet USB-C + Ethernet BLEST MPTCP scheduler");
 +MODULE_ALIAS("mptcp-sched-" USBC_BLEST_SCHED_NAME);
+diff --git a/net/mptcp/protocol.c b/net/mptcp/protocol.c
+--- a/net/mptcp/protocol.c
++++ b/net/mptcp/protocol.c
+@@ -1492,6 +1492,7 @@ bool mptcp_subflow_active(struct mptcp_subflow_context *subflow)
+ 	}
+ 	return __mptcp_subflow_active(subflow);
+ }
++EXPORT_SYMBOL_GPL(mptcp_subflow_active);
+ 
+ #define SSK_MODE_ACTIVE	0
+ #define SSK_MODE_BACKUP	1
 diff --git a/net/mptcp/sched.c b/net/mptcp/sched.c
 index 1e59072..cc02661 100644
 --- a/net/mptcp/sched.c

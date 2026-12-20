@@ -37,8 +37,8 @@ for asymmetric **high-MTU USB-C + Ethernet** multipath links:
   `snd_wnd == 0` subflows are excluded only from acting as the blocking BLEST
   reference (never from probe scheduling). In-tree builds call
   `mptcp_subflow_active()` directly (preserving `MPTCP_MIB_SUBFLOWRECOVER`
-  accounting); standalone builds mirror stale recovery because patch `0003` does
-  not export `mptcp_subflow_set_active()`.
+  accounting); standalone builds mirror stale recovery because the out-of-tree
+  shim avoids referencing unexported `mptcp_subflow_set_active()`.
 - **Fast tail retransmits (`get_retrans`):** mirrors
   `mptcp_subflow_get_retrans()` by skipping subflows with outstanding TCP
   queues (`!tcp_rtx_and_write_queues_empty(ssk)`) while tracking
@@ -52,13 +52,14 @@ for asymmetric **high-MTU USB-C + Ethernet** multipath links:
 ## Why Stock Kernels Need Patch `0003`
 
 Stock Ubuntu (`7.0.0-48-generic`) and upstream `net-next` kernels compile
-`net/mptcp/` built-in (`CONFIG_MPTCP=y`) and **do not export** the four scheduler
-symbols needed by a loadable module:
+`net/mptcp/` built-in (`CONFIG_MPTCP=y`) and **do not export** the five scheduler
+symbols needed by a loadable module (`CONFIG_MPTCP_SCHED_USBC_BLEST=m`):
 
 1. `mptcp_sched_find`
 2. `mptcp_register_scheduler`
 3. `mptcp_unregister_scheduler`
 4. `mptcp_subflow_set_scheduled`
+5. `mptcp_subflow_active`
 
 For out-of-tree standalone compilation (`-DMPTCP_USBC_BLEST_STANDALONE`),
 `scheduler/gen_btf_abi.py` extracts exact struct sizes, field byte offsets, and
@@ -68,15 +69,20 @@ cleaned by `make clean`). This avoids brittle hardcoded offsets across kernel
 builds that share the same release string yet differ in `struct
 inet_connection_sock` / `struct mptcp_sock` layout (e.g. `1424` vs `1440` B
 `inet_connection_sock`, shifting `snd_nxt` from `1456` to `1472`).
-`MPTCP_USBC_BLEST_VERIFY_BTF_ABI()` fails closed at compile time via
-`BUILD_BUG_ON()` if any size or offset across `inet_connection_sock`, `sock`,
-`tcp_sock`, `mptcp_sched_ops`, `mptcp_sock`, or `mptcp_subflow_context` differs
-from the headers in `KDIR`.
+In `MPTCP_USBC_BLEST_VERIFY_BTF_ABI()`, the `BUILD_BUG_ON()` checks for
+`inet_connection_sock`, `sock`, `tcp_sock`, and `mptcp_sched_ops` cross-check
+the BTF offsets directly against the headers in `KDIR`, while the `mptcp_sock`
+and `mptcp_subflow_context` `BUILD_BUG_ON()`s serve as internal consistency
+checks on the generated shadow structs (since `net/mptcp/protocol.h` is not
+exposed in `KDIR`). `scheduler/Makefile` defaults `BTF` to `$(KDIR)/vmlinux`
+when present and falls back to `/sys/kernel/btf/vmlinux`; pass
+`BTF=/path/to/vmlinux` explicitly when cross-checking against another kernel
+build whose `KDIR` lacks `vmlinux`.
 
 To load and select `usbc_blest` on a running kernel:
 
 1. Apply [`patches/0003-mptcp-export-sched-ops-and-add-usbc-blest.patch`](patches/0003-mptcp-export-sched-ops-and-add-usbc-blest.patch)
-   to your kernel tree (adds `EXPORT_SYMBOL_GPL` for the four hooks above and
+   to your kernel tree (adds `EXPORT_SYMBOL_GPL` for the five hooks above and
    wires `CONFIG_MPTCP_SCHED_USBC_BLEST` into `net/mptcp/{Kconfig,Makefile}`).
 2. Build and boot that kernel (or build `mptcp_usbc_blest.ko` against it).
 3. Set `sysctl -w net.mptcp.scheduler=usbc_blest`.

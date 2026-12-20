@@ -1,0 +1,212 @@
+{
+  "duration_s": 4,
+  "eth_mtu": 1500,
+  "measured": true,
+  "mode": "execute",
+  "results": [
+    {
+      "eth_spillover": {
+        "eth_bytes_acked": 0,
+        "eth_bytes_sent": 0,
+        "eth_subflows_seen": 0
+      },
+      "flap": null,
+      "goodput_mbps": 3178.67,
+      "measured": true,
+      "retransmits": 1,
+      "rpc": {
+        "count": 40,
+        "max_ms": 1.176,
+        "p50_ms": 0.646,
+        "p99_ms": 1.176,
+        "payload_bytes": 4096
+      },
+      "scenario": "asym",
+      "scheduler": "default",
+      "status": "MEASURED"
+    },
+    {
+      "eth_spillover": null,
+      "flap": {
+        "down_after_s": 1.33,
+        "down_duration_s": 1.0,
+        "target_link": "path_c"
+      },
+      "goodput_mbps": 3174.25,
+      "measured": true,
+      "retransmits": 2,
+      "rpc": {
+        "count": 40,
+        "max_ms": 1.136,
+        "p50_ms": 0.649,
+        "p99_ms": 1.136,
+        "payload_bytes": 4096
+      },
+      "scenario": "flap",
+      "scheduler": "default",
+      "status": "MEASURED"
+    },
+    {
+      "eth_spillover": {
+        "eth_bytes_acked": 0,
+        "eth_bytes_sent": 0,
+        "eth_subflows_seen": 0
+      },
+      "flap": null,
+      "goodput_mbps": 3188.0,
+      "measured": true,
+      "retransmits": 2,
+      "rpc": {
+        "count": 40,
+        "max_ms": 1.148,
+        "p50_ms": 0.651,
+        "p99_ms": 1.148,
+        "payload_bytes": 4096
+      },
+      "scenario": "mixed-eth-usbc",
+      "scheduler": "default",
+      "status": "MEASURED"
+    },
+    {
+      "eth_spillover": {
+        "eth_bytes_acked": 28345065,
+        "eth_bytes_sent": 28345064,
+        "eth_subflows_seen": 1
+      },
+      "flap": null,
+      "goodput_mbps": 3213.55,
+      "measured": true,
+      "retransmits": 55,
+      "rpc": {
+        "count": 40,
+        "max_ms": 1.125,
+        "p50_ms": 0.648,
+        "p99_ms": 1.125,
+        "payload_bytes": 4096
+      },
+      "scenario": "asym",
+      "scheduler": "usbc_blest",
+      "status": "MEASURED"
+    },
+    {
+      "eth_spillover": null,
+      "flap": {
+        "down_after_s": 1.33,
+        "down_duration_s": 1.0,
+        "target_link": "path_c"
+      },
+      "goodput_mbps": 3142.25,
+      "measured": true,
+      "retransmits": 1,
+      "rpc": {
+        "count": 40,
+        "max_ms": 1.16,
+        "p50_ms": 0.648,
+        "p99_ms": 1.16,
+        "payload_bytes": 4096
+      },
+      "scenario": "flap",
+      "scheduler": "usbc_blest",
+      "status": "MEASURED"
+    },
+    {
+      "eth_spillover": {
+        "eth_bytes_acked": 0,
+        "eth_bytes_sent": 0,
+        "eth_subflows_seen": 0
+      },
+      "flap": null,
+      "goodput_mbps": 3173.93,
+      "measured": true,
+      "retransmits": 0,
+      "rpc": {
+        "count": 40,
+        "max_ms": 1.123,
+        "p50_ms": 0.653,
+        "p99_ms": 1.123,
+        "payload_bytes": 4096
+      },
+      "scenario": "mixed-eth-usbc",
+      "scheduler": "usbc_blest",
+      "status": "MEASURED"
+    },
+    {
+      "eth_spillover": {
+        "eth_bytes_acked": 0,
+        "eth_bytes_sent": 0,
+        "eth_subflows_seen": 0
+      },
+      "flap": null,
+      "goodput_mbps": 3184.74,
+      "measured": true,
+      "retransmits": 2,
+      "rpc": {
+        "count": 40,
+        "max_ms": 1.15,
+        "p50_ms": 0.653,
+        "p99_ms": 1.15,
+        "payload_bytes": 4096
+      },
+      "scenario": "asym",
+      "scheduler": "usbc_blest_v2",
+      "status": "MEASURED"
+    },
+    {
+      "eth_spillover": null,
+      "flap": {
+        "down_after_s": 1.33,
+        "down_duration_s": 1.0,
+        "target_link": "path_c"
+      },
+      "goodput_mbps": 3173.79,
+      "measured": true,
+      "retransmits": 1,
+      "rpc": {
+        "count": 40,
+        "max_ms": 1.156,
+        "p50_ms": 0.658,
+        "p99_ms": 1.156,
+        "payload_bytes": 4096
+      },
+      "scenario": "flap",
+      "scheduler": "usbc_blest_v2",
+      "status": "MEASURED"
+    },
+    {
+      "eth_spillover": {
+        "eth_bytes_acked": 0,
+        "eth_bytes_sent": 0,
+        "eth_subflows_seen": 0
+      },
+      "flap": null,
+      "goodput_mbps": 3181.54,
+      "measured": true,
+      "retransmits": 3,
+      "rpc": {
+        "count": 40,
+        "max_ms": 1.152,
+        "p50_ms": 0.657,
+        "p99_ms": 1.152,
+        "payload_bytes": 4096
+      },
+      "scenario": "mixed-eth-usbc",
+      "scheduler": "usbc_blest_v2",
+      "status": "MEASURED"
+    }
+  ],
+  "rpc_bytes": 4096,
+  "rpc_count": 40,
+  "scenarios": [
+    "asym",
+    "flap",
+    "mixed-eth-usbc"
+  ],
+  "schedulers": [
+    "default",
+    "usbc_blest",
+    "usbc_blest_v2"
+  ],
+  "schema": "netns-asym-bench-v1",
+  "kernel": "7.0.0-48-boylenet-dbcnet-v6",
+  "scheduler_note": "Run with benchmarks/netns_asym_bench.py --execute using sch_tbf.ko + sch_netem.ko; usbc_blest_v2 ran in default mode=1 (usbc_pref)."
+}

@@ -1,0 +1,1012 @@
+{
+  "schema": "boylenet.multipath.physical_usbc_blest_v2_fixed.v1",
+  "timestamp_utc": "2026-12-20T14:49:24Z",
+  "kernel": "7.0.0-48-boylenet-dbcnet-v6",
+  "hardware": {
+    "nodes": [
+      "node-a",
+      "node-b"
+    ],
+    "node_a_mgmt_usbc_rfc5737": "192.0.2.1 / 198.51.100.1",
+    "node_b_mgmt_usbc_rfc5737": "192.0.2.2 / 198.51.100.2",
+    "primary_link": "USB-C xhci_dbc point-to-point (MTU 16384, ~3.4 Gbps target->host / ~2.2 Gbps host->target, ping min 0.052 ms)",
+    "secondary_link": "1000Mb/s Ethernet (Full duplex, MTU 9000, eth0)",
+    "node_a_eth_fact": "Speed: 1000Mb/s \tDuplex: Full mtu 9000",
+    "node_b_eth_fact": "Speed: 1000Mb/s \tDuplex: Full mtu 9000",
+    "hardware_correction_note": "ethtool on both node-a and node-b reports Speed: 1000Mb/s, Duplex: Full, MTU 9000. Earlier immutable v1 receipts labeled the secondary Ethernet link 2.5GbE / MTU 1500. True inverted asymmetry (2.5G Eth > 2.2G USB-C) was validated in isolated netns (see benchmarks/receipts/netns_inverted_and_4modes_receipt.json)."
+  },
+  "preserved_negative_control": {
+    "path": "benchmarks/receipts/physical_usbc_blest_active_active.json",
+    "sha256": "852c52839d1f616f8c6cd1414202ab1f18abb305e093a71621229e2314c4a388",
+    "bulk_gbps": 0.002
+  },
+  "root_causes": {
+    "primary_core_mptcp_backlog_livelock": {
+      "summary": "Ubuntu 7.0.0-48 core MPTCP __mptcp_add_backlog() lacked a memory cap and mptcp_can_spool_backlog() refused to drain while sk_rmem_alloc_get(sk) > sk->sk_rcvbuf. Under tcp_rmem[1]=131072 and wmem/rmem_default=16 MiB, bursting at t=0 caused Recv-Q growth (11.6 MB -> 909 MB) and permanently stalled bytes_received=44,620 on BOTH default (bbr 0.006 Gbps, cubic 0.004 Gbps) and usbc_blest (0.004 Gbps). Mitigated in test harness by SO_RCVBUF=4 MiB (3.371 Gbps) or 50 ms settle delay (3.292 Gbps).",
+      "upstream_status": "Already addressed upstream in multipath-tcp/mptcp_net-next (verified at export HEAD a7ba9265ff: net/mptcp/protocol.c:773-780 caps backlog_len via MPTCP_MIB_BACKLOGDROP and net/mptcp/protocol.c:2445-2455 removes the sk_rmem_alloc_get > sk_rcvbuf gate in mptcp_can_spool_backlog())."
+    },
+    "scheduler_defects_fixed": [
+      "Bounded forward progress fallback chain (t1_ready_fast -> t2_spill -> any_ready_fallback -> bkup_best; no -EINVAL while a usable active leg has sk_stream_memory_free)",
+      "Exclude snd_wnd == 0 legs only from blocking BLEST fast_ref (still eligible for zero-window probes)",
+      "Replace raw BBR startup sk_pacing_rate spikes (18-50 Gbps) with measured tp->rate_delivered * mss / tp->rate_interval_us -> avg_pacing_rate EWMA -> capped fallback",
+      "500 us unmeasured srtt_us == 0 prior and queue-aware est_us ranking for short RPCs",
+      "Update msk->snd_burst (up to 65400 B) and overflow-safe sf->avg_pacing_rate EWMA in usbc_blest_commit_pick()",
+      "Mirror mptcp_subflow_active() stale recovery (stale_rcv_tstamp != tp->rcv_tstamp), honor sf->request_bkup, idle-first get_retrans(), and add 4 runtime objective modes (0=agg, 1=usbc_pref, 2=low_lat, 3=adaptive)",
+      "Fix standalone shadow-struct offsets (backup=101.3, tcp_sock=224; BUILD_BUG_ON-enforced) and __mptcp_subflow_active() stub"
+    ]
+  },
+  "runs": [
+    {
+      "endpoint_mode": "nobackup",
+      "config": "default",
+      "scheduler": "default",
+      "mode_param": null,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.234,
+        "p95_ms": 0.357,
+        "p99_ms": 0.59,
+        "max_ms": 0.59
+      },
+      "bulk_gbps": 4.314,
+      "bulk_mbps": 4314.0,
+      "bulk_mib": 2571.12,
+      "tx_mib": 2575.12,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2047.19,
+      "tx_eth_mib": 533.7,
+      "sender_cpu_pct": 1.81,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "MPTcpExtRcvWndShared": 48985,
+        "MPTcpExtSndWndShared": 1,
+        "TcpRetransSegs": 1,
+        "TcpExtTCPFromZeroWindowAdv": 62132
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 81079,
+        "MPTcpExtOFOQueueTail": 57279,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 53419,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:52018 198.51.100.2:29701"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "default",
+      "scheduler": "default",
+      "mode_param": null,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.254,
+        "p95_ms": 0.35,
+        "p99_ms": 1.451,
+        "max_ms": 1.451
+      },
+      "bulk_gbps": 3.1,
+      "bulk_mbps": 3100.0,
+      "bulk_mib": 1847.99,
+      "tx_mib": 1851.5,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 1319.82,
+      "tx_eth_mib": 536.81,
+      "sender_cpu_pct": 1.31,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 31799,
+        "MPTcpExtSndWndShared": 1,
+        "TcpRetransSegs": 2,
+        "TcpExtTCPFromZeroWindowAdv": 45034
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 37747,
+        "MPTcpExtOFOQueueTail": 30961,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 40169,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:56906 198.51.100.1:29703"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "usbc_blest_v1",
+      "scheduler": "usbc_blest",
+      "mode_param": null,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.372,
+        "p99_ms": 0.526,
+        "max_ms": 0.526
+      },
+      "bulk_gbps": 3.416,
+      "bulk_mbps": 3416.0,
+      "bulk_mib": 2036.56,
+      "tx_mib": 2041.62,
+      "wall_s": 5.001,
+      "cli_err": null,
+      "tx_usbc_mib": 2040.94,
+      "tx_eth_mib": 0.18,
+      "sender_cpu_pct": 1.8,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "MPTcpExtRcvWndShared": 49475,
+        "TcpExtTCPFromZeroWindowAdv": 49482
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 23317,
+        "MPTcpExtOFOQueueTail": 18881,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 25762,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:56724 198.51.100.2:29705"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "usbc_blest_v1",
+      "scheduler": "usbc_blest",
+      "mode_param": null,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.373,
+        "p99_ms": 0.882,
+        "max_ms": 0.882
+      },
+      "bulk_gbps": 2.217,
+      "bulk_mbps": 2217.0,
+      "bulk_mib": 1321.6,
+      "tx_mib": 1324.75,
+      "wall_s": 5.001,
+      "cli_err": null,
+      "tx_usbc_mib": 1323.9,
+      "tx_eth_mib": 0.19,
+      "sender_cpu_pct": 0.86,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 28336,
+        "TcpExtTCPFromZeroWindowAdv": 28345
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 11,
+        "MPTcpExtOFOQueueTail": 9,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 22,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:50428 198.51.100.1:29707"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "v2_agg",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 0,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.38,
+        "p99_ms": 0.5,
+        "max_ms": 0.5
+      },
+      "bulk_gbps": 4.322,
+      "bulk_mbps": 4322.0,
+      "bulk_mib": 2576.34,
+      "tx_mib": 2581.5,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2048.92,
+      "tx_eth_mib": 537.03,
+      "sender_cpu_pct": 1.98,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "MPTcpExtRcvWndShared": 46088,
+        "TcpRetransSegs": 2,
+        "TcpExtTCPFromZeroWindowAdv": 59682
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 73952,
+        "MPTcpExtOFOQueueTail": 43664,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 49988,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:55794 198.51.100.2:29709"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "v2_agg",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 0,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.256,
+        "p95_ms": 0.368,
+        "p99_ms": 1.367,
+        "max_ms": 1.367
+      },
+      "bulk_gbps": 3.12,
+      "bulk_mbps": 3120.0,
+      "bulk_mib": 1859.93,
+      "tx_mib": 1863.5,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 1322.23,
+      "tx_eth_mib": 546.01,
+      "sender_cpu_pct": 0.96,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 30629,
+        "TcpRetransSegs": 1,
+        "TcpExtTCPFromZeroWindowAdv": 42729
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 42479,
+        "MPTcpExtOFOQueueTail": 38386,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 39675,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:51968 198.51.100.1:29711"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "v2_usbc_pref",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 1,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.37,
+        "p99_ms": 0.559,
+        "max_ms": 0.559
+      },
+      "bulk_gbps": 3.437,
+      "bulk_mbps": 3437.0,
+      "bulk_mib": 2048.88,
+      "tx_mib": 2053.75,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2052.28,
+      "tx_eth_mib": 0.4,
+      "sender_cpu_pct": 1.47,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "MPTcpExtRcvWndShared": 41219,
+        "TcpExtTCPFromZeroWindowAdv": 41234
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 19511,
+        "MPTcpExtOFOQueueTail": 15408,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 17357,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:44508 198.51.100.2:29713"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "v2_usbc_pref",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 1,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.258,
+        "p95_ms": 0.419,
+        "p99_ms": 0.94,
+        "max_ms": 0.94
+      },
+      "bulk_gbps": 2.216,
+      "bulk_mbps": 2216.0,
+      "bulk_mib": 1321.34,
+      "tx_mib": 1325.75,
+      "wall_s": 5.001,
+      "cli_err": null,
+      "tx_usbc_mib": 1323.25,
+      "tx_eth_mib": 0.65,
+      "sender_cpu_pct": 1.17,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 28321,
+        "TcpExtTCPFromZeroWindowAdv": 28339
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 60,
+        "MPTcpExtOFOQueueTail": 56,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 73,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:36296 198.51.100.1:29715"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "v2_low_lat",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 2,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.254,
+        "p95_ms": 0.38,
+        "p99_ms": 0.549,
+        "max_ms": 0.549
+      },
+      "bulk_gbps": 4.312,
+      "bulk_mbps": 4312.0,
+      "bulk_mib": 2570.33,
+      "tx_mib": 2575.62,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2045.89,
+      "tx_eth_mib": 534.67,
+      "sender_cpu_pct": 1.99,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "MPTcpExtRcvWndShared": 47317,
+        "TcpRetransSegs": 1,
+        "TcpExtTCPFromZeroWindowAdv": 61389
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 75825,
+        "MPTcpExtOFOQueueTail": 44545,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 48890,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:60732 198.51.100.2:29717"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "v2_low_lat",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 2,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.356,
+        "p99_ms": 1.098,
+        "max_ms": 1.098
+      },
+      "bulk_gbps": 3.066,
+      "bulk_mbps": 3066.0,
+      "bulk_mib": 1827.59,
+      "tx_mib": 1830.75,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 1313.53,
+      "tx_eth_mib": 522.2,
+      "sender_cpu_pct": 1.42,
+      "cli_nstat_delta": {
+        "MPTcpExtMPTCPRetrans": 4,
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 30881,
+        "MPTcpExtSndWndShared": 2,
+        "TcpExtTCPFromZeroWindowAdv": 43069
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 40303,
+        "MPTcpExtOFOQueueTail": 35318,
+        "MPTcpExtDuplicateData": 4,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 35643,
+        "TcpRetransSegs": 2,
+        "TcpExtTCPFromZeroWindowAdv": 4,
+        "TcpExtTCPOFOQueue": 5171
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:49710 198.51.100.1:29719"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "v2_adaptive",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 3,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.353,
+        "p99_ms": 0.571,
+        "max_ms": 0.571
+      },
+      "bulk_gbps": 4.31,
+      "bulk_mbps": 4310.0,
+      "bulk_mib": 2569.51,
+      "tx_mib": 2573.25,
+      "wall_s": 5.001,
+      "cli_err": null,
+      "tx_usbc_mib": 2045.18,
+      "tx_eth_mib": 534.08,
+      "sender_cpu_pct": 1.89,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "MPTcpExtRcvWndShared": 48362,
+        "TcpRetransSegs": 1,
+        "TcpExtTCPFromZeroWindowAdv": 62719
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 76120,
+        "MPTcpExtOFOQueueTail": 45328,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 44424,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:46280 198.51.100.2:29721"
+    },
+    {
+      "endpoint_mode": "nobackup",
+      "config": "v2_adaptive",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 3,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.254,
+        "p95_ms": 0.389,
+        "p99_ms": 1.206,
+        "max_ms": 1.206
+      },
+      "bulk_gbps": 3.118,
+      "bulk_mbps": 3118.0,
+      "bulk_mib": 1858.21,
+      "tx_mib": 1861.62,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 1321.93,
+      "tx_eth_mib": 544.88,
+      "sender_cpu_pct": 1.2,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 30950,
+        "TcpRetransSegs": 2,
+        "TcpExtTCPFromZeroWindowAdv": 43372
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 44192,
+        "MPTcpExtOFOQueueTail": 38940,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 35092,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:49106 198.51.100.1:29723"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "default",
+      "scheduler": "default",
+      "mode_param": null,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.254,
+        "p95_ms": 0.36,
+        "p99_ms": 0.473,
+        "max_ms": 0.473
+      },
+      "bulk_gbps": 3.425,
+      "bulk_mbps": 3425.0,
+      "bulk_mib": 2041.32,
+      "tx_mib": 2045.5,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2045.33,
+      "tx_eth_mib": 0.11,
+      "sender_cpu_pct": 1.75,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "MPTcpExtSndWndShared": 1,
+        "TcpExtTCPFromZeroWindowAdv": 48329
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 21301,
+        "MPTcpExtOFOQueueTail": 12661,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 17075,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:57364 198.51.100.2:29725"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "default",
+      "scheduler": "default",
+      "mode_param": null,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.252,
+        "p95_ms": 0.378,
+        "p99_ms": 0.713,
+        "max_ms": 0.713
+      },
+      "bulk_gbps": 2.217,
+      "bulk_mbps": 2217.0,
+      "bulk_mib": 1321.33,
+      "tx_mib": 1323.75,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 1323.81,
+      "tx_eth_mib": 0.06,
+      "sender_cpu_pct": 0.94,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtSndWndShared": 1,
+        "TcpExtTCPFromZeroWindowAdv": 28334
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 15,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:39352 198.51.100.1:29727"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "usbc_blest_v1",
+      "scheduler": "usbc_blest",
+      "mode_param": null,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.254,
+        "p95_ms": 0.349,
+        "p99_ms": 0.475,
+        "max_ms": 0.475
+      },
+      "bulk_gbps": 3.416,
+      "bulk_mbps": 3416.0,
+      "bulk_mib": 2036.33,
+      "tx_mib": 2040.62,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2040.54,
+      "tx_eth_mib": 0.34,
+      "sender_cpu_pct": 1.79,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "TcpExtTCPFromZeroWindowAdv": 49859
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 23262,
+        "MPTcpExtOFOQueueTail": 18236,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 27144,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:56242 198.51.100.2:29729"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "usbc_blest_v1",
+      "scheduler": "usbc_blest",
+      "mode_param": null,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.256,
+        "p95_ms": 0.382,
+        "p99_ms": 0.955,
+        "max_ms": 0.955
+      },
+      "bulk_gbps": 2.217,
+      "bulk_mbps": 2217.0,
+      "bulk_mib": 1321.6,
+      "tx_mib": 1325.25,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 1323.97,
+      "tx_eth_mib": 0.18,
+      "sender_cpu_pct": 1.01,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 28332,
+        "MPTcpExtSndWndShared": 1,
+        "TcpExtTCPFromZeroWindowAdv": 28342
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 9,
+        "MPTcpExtOFOQueueTail": 8,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 16,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:50442 198.51.100.1:29731"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "v2_agg",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 0,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.256,
+        "p95_ms": 0.374,
+        "p99_ms": 0.508,
+        "max_ms": 0.508
+      },
+      "bulk_gbps": 3.437,
+      "bulk_mbps": 3437.0,
+      "bulk_mib": 2048.59,
+      "tx_mib": 2052.75,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2052.1,
+      "tx_eth_mib": 0.05,
+      "sender_cpu_pct": 1.39,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "TcpExtTCPFromZeroWindowAdv": 41806
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 19593,
+        "MPTcpExtOFOQueueTail": 14717,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 23094,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:44788 198.51.100.2:29733"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "v2_agg",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 0,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.373,
+        "p99_ms": 1.515,
+        "max_ms": 1.515
+      },
+      "bulk_gbps": 2.216,
+      "bulk_mbps": 2216.0,
+      "bulk_mib": 1320.92,
+      "tx_mib": 1325.88,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 1323.05,
+      "tx_eth_mib": 0.44,
+      "sender_cpu_pct": 1.05,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 28312,
+        "MPTcpExtSndWndShared": 1,
+        "TcpExtTCPFromZeroWindowAdv": 28331
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 41,
+        "MPTcpExtOFOQueueTail": 40,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 46,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:50972 198.51.100.1:29735"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "v2_usbc_pref",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 1,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.358,
+        "p99_ms": 0.557,
+        "max_ms": 0.557
+      },
+      "bulk_gbps": 3.437,
+      "bulk_mbps": 3437.0,
+      "bulk_mib": 2048.46,
+      "tx_mib": 2052.12,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2052.11,
+      "tx_eth_mib": 0.04,
+      "sender_cpu_pct": 1.31,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "TcpExtTCPFromZeroWindowAdv": 41994
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 19637,
+        "MPTcpExtOFOQueueTail": 14582,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 23258,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:41802 198.51.100.2:29737"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "v2_usbc_pref",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 1,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.369,
+        "p99_ms": 1.119,
+        "max_ms": 1.119
+      },
+      "bulk_gbps": 2.218,
+      "bulk_mbps": 2218.0,
+      "bulk_mib": 1321.94,
+      "tx_mib": 1326.12,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 1323.92,
+      "tx_eth_mib": 0.57,
+      "sender_cpu_pct": 0.94,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 28331,
+        "MPTcpExtSndWndShared": 1,
+        "TcpExtTCPFromZeroWindowAdv": 28353
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 62,
+        "MPTcpExtOFOQueueTail": 61,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 67,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:58446 198.51.100.1:29739"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "v2_low_lat",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 2,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.332,
+        "p99_ms": 0.501,
+        "max_ms": 0.501
+      },
+      "bulk_gbps": 3.429,
+      "bulk_mbps": 3429.0,
+      "bulk_mib": 2043.93,
+      "tx_mib": 2048.38,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2047.63,
+      "tx_eth_mib": 0.37,
+      "sender_cpu_pct": 2.0,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "TcpExtTCPFromZeroWindowAdv": 41428
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 19551,
+        "MPTcpExtOFOQueueTail": 14906,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 22894,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:58004 198.51.100.2:29741"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "v2_low_lat",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 2,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.258,
+        "p95_ms": 0.395,
+        "p99_ms": 0.78,
+        "max_ms": 0.78
+      },
+      "bulk_gbps": 2.218,
+      "bulk_mbps": 2218.0,
+      "bulk_mib": 1321.76,
+      "tx_mib": 1326.75,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 1323.84,
+      "tx_eth_mib": 0.39,
+      "sender_cpu_pct": 0.92,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 28329,
+        "MPTcpExtSndWndShared": 1,
+        "TcpExtTCPFromZeroWindowAdv": 28348
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 42,
+        "MPTcpExtOFOQueueTail": 41,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 50,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:59876 198.51.100.1:29743"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "v2_adaptive",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 3,
+      "direction": "node-a_to_node-b_usbc3.4G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.253,
+        "p95_ms": 0.378,
+        "p99_ms": 0.505,
+        "max_ms": 0.505
+      },
+      "bulk_gbps": 3.435,
+      "bulk_mbps": 3435.0,
+      "bulk_mib": 2047.22,
+      "tx_mib": 2051.75,
+      "wall_s": 5.0,
+      "cli_err": null,
+      "tx_usbc_mib": 2050.84,
+      "tx_eth_mib": 0.04,
+      "sender_cpu_pct": 1.79,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 3,
+        "MPTcpExtMPRstTx": 3,
+        "TcpExtTCPFromZeroWindowAdv": 41641
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 19586,
+        "MPTcpExtOFOQueueTail": 14749,
+        "MPTcpExtMPJoinAckRx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 22972,
+        "TcpExtTCPFromZeroWindowAdv": 5
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.1:43376 198.51.100.2:29745"
+    },
+    {
+      "endpoint_mode": "backup",
+      "config": "v2_adaptive",
+      "scheduler": "usbc_blest_v2",
+      "mode_param": 3,
+      "direction": "node-b_to_node-a_usbc2.2G_eth1G",
+      "rcvbuf_bytes": 4194304,
+      "rpc": {
+        "count": 100,
+        "payload_bytes": 4096,
+        "p50_ms": 0.255,
+        "p95_ms": 0.364,
+        "p99_ms": 1.385,
+        "max_ms": 1.385
+      },
+      "bulk_gbps": 2.366,
+      "bulk_mbps": 2366.0,
+      "bulk_mib": 1410.33,
+      "tx_mib": 1413.38,
+      "wall_s": 5.001,
+      "cli_err": null,
+      "tx_usbc_mib": 1322.87,
+      "tx_eth_mib": 91.38,
+      "sender_cpu_pct": 0.72,
+      "cli_nstat_delta": {
+        "MPTcpExtMPFastcloseTx": 2,
+        "MPTcpExtMPRstTx": 2,
+        "MPTcpExtRcvWndShared": 29713,
+        "MPTcpExtSndWndShared": 1,
+        "TcpExtTCPFromZeroWindowAdv": 34584
+      },
+      "srv_nstat_delta": {
+        "MPTcpExtOFOQueue": 11965,
+        "MPTcpExtOFOQueueTail": 11941,
+        "MPTcpExtMPJoinAckRx": 1,
+        "MPTcpExtMPRstTx": 1,
+        "MPTcpExtRcvWndShared": 5985,
+        "TcpExtTCPFromZeroWindowAdv": 4
+      },
+      "ss_mid": "ESTAB 0      0       198.51.100.2:44230 198.51.100.1:29747"
+    }
+  ]
+}

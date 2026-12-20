@@ -23,6 +23,7 @@ schedulers** (`CONFIG_BPF_JIT`, `SEC("struct_ops/mptcp_sched_ops")`).
 | **Track B: In-tree C scheduler RFC** | Direct `dst_mtu()` / `sk_stream_memory_free()` access; zero verifier restrictions | High bar: must prove measurable gain over `default` / `blest` / `bpf_burst` across standard NICs & USB-C | `net/mptcp/mptcp_usbc_blest.c` (RFC patch series) |
 
 ### Required Pre-Submission Gates (Track B)
+- [ ] **Fix active-active inverted-asymmetry stall bug** caught on physical 2-node hardware (`benchmarks/receipts/physical_usbc_blest_active_active.json`): when a non-backup `2.5GbE` subflow outpaces the slower USB-C host->target direction (`2.2 Gbps`), `usbc_blest` stalled at `0.002 Gbps` (vs `3.098 Gbps` under `default`), and short-RPC p99 rose from `0.525–1.253 ms` to `0.977–2.941 ms`. Add a regression test covering `eth_rate > usbc_rate` in `nobackup` mode before any RFC submission.
 - [ ] Rebase `0003` onto current `mptcp_net-next` `export` branch (remove `MPTCP_USBC_BLEST_STANDALONE` shadow structs completely — use internal `protocol.h`).
 - [ ] Replace `BUILD_BUG_ON` Ubuntu `7.0.0-48` ABI assertions with in-tree compilation against `net/mptcp/protocol.h`.
 - [ ] Run `scripts/checkpatch.pl --strict`, `make C=1` (`sparse`), `KASAN`, and `KCSAN`.

@@ -1,0 +1,78 @@
+{
+  "schema": "boylenet.multipath.physical_active_active.v1",
+  "timestamp_utc": "2026-12-20T13:41:43Z",
+  "mode": "active_active_nobackup",
+  "hardware": {
+    "nodes": ["node-a", "node-b"],
+    "kernel": "Linux 7.0.0-48 (patch 0003-mptcp-export-sched-ops-and-add-usbc-blest)",
+    "primary_link": "USB-C xhci_dbc point-to-point (MTU 16384, ~3.4 Gbps target->host / ~2.2 Gbps host->target, ping min 0.052 ms)",
+    "secondary_link": "2.5GbE Ethernet (MTU 1500, ping min 0.110 ms, MPTCP backup flag cleared / nobackup)"
+  },
+  "known_regression_caught": "In active-active nobackup mode on the slower USB-C direction (node-b -> node-a, ~2.2 Gbps USB-C vs 2.5GbE Ethernet), usbc_blest stalled at 0.002 Gbps (CLOSE-WAIT after 15s, tx_usbc=0.5 MiB, tx_eth=0.4 MiB). Recorded verbatim as a pre-upstream bug to resolve before submitting to mptcp_net-next.",
+  "runs": [
+    {
+      "scheduler": "default",
+      "direction": "active_active_node-a_to_node-b_usbc3.4G_plus_eth2.5G",
+      "bulk_gbps": 4.29,
+      "bulk_mbps": 4289.8,
+      "bulk_mib": 3068.8,
+      "wall_s": 6.001,
+      "subflows_seen": 3,
+      "tx_usbc_mib": 2444.2,
+      "tx_eth_mib": 632.3,
+      "rpc_count": 100,
+      "rpc_p50_ms": 0.32,
+      "rpc_p95_ms": 0.475,
+      "rpc_p99_ms": 0.527,
+      "ss_sample": "ESTAB 198.51.100.1:60606 <-> 198.51.100.2:29500 subflows:2 add_addr_signal:1 add_addr_accepted:2"
+    },
+    {
+      "scheduler": "default",
+      "direction": "active_active_node-b_to_node-a_usbc2.2G_plus_eth2.5G",
+      "bulk_gbps": 3.098,
+      "bulk_mbps": 3098.5,
+      "bulk_mib": 2216.8,
+      "wall_s": 6.001,
+      "subflows_seen": 2,
+      "tx_usbc_mib": 1583.2,
+      "tx_eth_mib": 640.9,
+      "rpc_count": 100,
+      "rpc_p50_ms": 0.927,
+      "rpc_p95_ms": 1.208,
+      "rpc_p99_ms": 1.253,
+      "ss_sample": "ESTAB 198.51.100.2:36554 <-> 198.51.100.1:29510 subflows:1 add_addr_signal:2 add_addr_accepted:1"
+    },
+    {
+      "scheduler": "usbc_blest",
+      "direction": "active_active_node-a_to_node-b_usbc3.4G_plus_eth2.5G",
+      "bulk_gbps": 3.426,
+      "bulk_mbps": 3425.7,
+      "bulk_mib": 2450.5,
+      "wall_s": 6.001,
+      "subflows_seen": 3,
+      "tx_usbc_mib": 2450.3,
+      "tx_eth_mib": 0.4,
+      "rpc_count": 100,
+      "rpc_p50_ms": 0.446,
+      "rpc_p95_ms": 0.968,
+      "rpc_p99_ms": 1.502,
+      "ss_sample": "ESTAB 198.51.100.1:35978 <-> 198.51.100.2:29550 subflows:2 add_addr_signal:1 add_addr_accepted:2"
+    },
+    {
+      "scheduler": "usbc_blest",
+      "direction": "active_active_node-b_to_node-a_usbc2.2G_plus_eth2.5G",
+      "bulk_gbps": 0.002,
+      "bulk_mbps": 1.5,
+      "bulk_mib": 2.8,
+      "wall_s": 15.019,
+      "subflows_seen": 2,
+      "tx_usbc_mib": 0.5,
+      "tx_eth_mib": 0.4,
+      "rpc_count": 100,
+      "rpc_p50_ms": 0.62,
+      "rpc_p95_ms": 1.666,
+      "rpc_p99_ms": 2.204,
+      "ss_sample": "CLOSE-WAIT 198.51.100.2:36770 <-> 198.51.100.1:29560 subflows:1 add_addr_signal:2 add_addr_accepted:1"
+    }
+  ]
+}

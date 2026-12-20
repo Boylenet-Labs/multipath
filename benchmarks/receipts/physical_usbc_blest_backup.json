@@ -1,0 +1,77 @@
+{
+  "schema": "boylenet.multipath.physical_usbc_blest.v1",
+  "timestamp_utc": "2026-12-20T13:39:52Z",
+  "mode": "backup_ethernet_secondary",
+  "hardware": {
+    "nodes": ["node-a", "node-b"],
+    "kernel": "Linux 7.0.0-48 (patch 0003-mptcp-export-sched-ops-and-add-usbc-blest)",
+    "primary_link": "USB-C xhci_dbc point-to-point (MTU 16384, ping min 0.052 ms)",
+    "secondary_link": "2.5GbE Ethernet (MTU 1500, ping min 0.110 ms, MPTCP backup flag set)"
+  },
+  "runs": [
+    {
+      "scheduler": "default",
+      "direction": "node-a_to_node-b_usbc_primary",
+      "bulk_gbps": 3.418,
+      "bulk_mbps": 3418.1,
+      "bulk_mib": 2446.2,
+      "wall_s": 6.003,
+      "subflows_seen": 3,
+      "tx_usbc_mib": 2447.7,
+      "tx_eth_mib": 0.0,
+      "rpc_count": 100,
+      "rpc_p50_ms": 0.359,
+      "rpc_p95_ms": 0.449,
+      "rpc_p99_ms": 0.525,
+      "ss_sample": "ESTAB 198.51.100.1:39172 <-> 198.51.100.2:29400 subflows:2 add_addr_signal:1 add_addr_accepted:2"
+    },
+    {
+      "scheduler": "default",
+      "direction": "node-b_to_node-a_usbc_primary",
+      "bulk_gbps": 2.219,
+      "bulk_mbps": 2219.2,
+      "bulk_mib": 1588.8,
+      "wall_s": 6.006,
+      "subflows_seen": 2,
+      "tx_usbc_mib": 1588.7,
+      "tx_eth_mib": 0.1,
+      "rpc_count": 100,
+      "rpc_p50_ms": 0.629,
+      "rpc_p95_ms": 0.991,
+      "rpc_p99_ms": 1.012,
+      "ss_sample": "ESTAB 198.51.100.2:33326 <-> 198.51.100.1:29410 subflows:1 add_addr_signal:2 add_addr_accepted:1"
+    },
+    {
+      "scheduler": "usbc_blest",
+      "direction": "node-a_to_node-b_usbc_primary",
+      "bulk_gbps": 3.382,
+      "bulk_mbps": 3382.3,
+      "bulk_mib": 2420.8,
+      "wall_s": 6.004,
+      "subflows_seen": 3,
+      "tx_usbc_mib": 2452.0,
+      "tx_eth_mib": 0.0,
+      "rpc_count": 100,
+      "rpc_p50_ms": 0.945,
+      "rpc_p95_ms": 0.951,
+      "rpc_p99_ms": 0.977,
+      "ss_sample": "ESTAB 198.51.100.1:49210 <-> 198.51.100.2:29450 subflows:2 add_addr_signal:1 add_addr_accepted:2"
+    },
+    {
+      "scheduler": "usbc_blest",
+      "direction": "node-b_to_node-a_usbc_primary",
+      "bulk_gbps": 2.217,
+      "bulk_mbps": 2217.0,
+      "bulk_mib": 1585.8,
+      "wall_s": 6.0,
+      "subflows_seen": 2,
+      "tx_usbc_mib": 1585.8,
+      "tx_eth_mib": 0.6,
+      "rpc_count": 100,
+      "rpc_p50_ms": 1.026,
+      "rpc_p95_ms": 2.924,
+      "rpc_p99_ms": 2.941,
+      "ss_sample": "ESTAB 198.51.100.2:38102 <-> 198.51.100.1:29460 subflows:1 add_addr_signal:2 add_addr_accepted:1"
+    }
+  ]
+}

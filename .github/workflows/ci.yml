@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  hygiene-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lint and test tools
+        run: pip install --upgrade ruff pytest
+
+      - name: OPSEC hygiene self-test and repository scan
+        run: |
+          python3 .github/scripts/opsec_hygiene_check.py --self-test
+          python3 .github/scripts/opsec_hygiene_check.py --root .
+
+      - name: Shell syntax checks
+        run: |
+          bash -n benchmarks/run_netns_bench.sh
+          bash -n examples/mptcpd/setup-mptcp-endpoints.sh.example
+
+      - name: Ruff lint
+        run: ruff check bpf/mptcp-upgrade-ctl.py routing tools benchmarks tests .github/scripts
+
+      - name: Pytest suite
+        run: pytest -q
+
+      - name: Dry-run netns benchmark harness
+        run: |
+          ./benchmarks/run_netns_bench.sh --dry-run --format both --out-dir /tmp/netns-dryrun
+
+  compile-checks:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Optional Clang eBPF compile check
+        run: |
+          if command -v clang >/dev/null && command -v bpftool >/dev/null && [ -r /sys/kernel/btf/vmlinux ]; then
+            make -C bpf all
+            make -C bpf clean
+          else
+            echo "Skipping BPF build: clang/bpftool or /sys/kernel/btf/vmlinux unavailable"
+          fi
+
+      - name: Optional out-of-tree scheduler header compile check
+        run: |
+          KDIR="/lib/modules/$(uname -r)/build"
+          if [ -d "$KDIR" ]; then
+            make -C scheduler KDIR="$KDIR" all || echo "Note: standalone shadow struct layout targets Linux 7.0.0-48 BTF"
+            make -C scheduler KDIR="$KDIR" clean
+          else
+            echo "Skipping scheduler compile check: kernel headers unavailable"
+          fi

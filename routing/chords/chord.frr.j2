@@ -1,0 +1,24 @@
+! SPDX-License-Identifier: GPL-2.0-only
+! Möbius 1GbE chord OSPF + BFD template (RFC 5737 default: 203.0.113.0/25).
+! NOTE: Keep chord cost >= max(100, (N-1) * ring_cost + 1) when chords must act
+! strictly as backup paths behind a multi-hop USB-C ring.
+ip prefix-list RING-LINKS seq 10 permit {{ fabric.chord_subnet | default('203.0.113.0/25') }} le 32
+bfd
+ profile usbc-ring
+  detect-multiplier 3
+  receive-interval 50
+  transmit-interval 50
+ exit
+exit
+router ospf
+ network {{ fabric.chord_subnet | default('203.0.113.0/25') }} area 0
+exit
+interface {{ fabric.dev }}
+ ip ospf cost {{ fabric.chord_cost | default(100) }}
+ ip ospf network point-to-point
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ no ip ospf passive
+ ip ospf bfd
+ ip ospf bfd profile usbc-ring
+exit

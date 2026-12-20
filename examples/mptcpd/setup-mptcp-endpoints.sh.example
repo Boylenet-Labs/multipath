@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Generic ip-mptcp endpoint & policy-routing setup example (RFC 5737 defaults).
+# Pass --dry-run (default) to print commands without changing host state.
+
+set -euo pipefail
+
+DRY_RUN=1
+if [[ "${1:-}" == "--apply" ]]; then
+  DRY_RUN=0
+fi
+
+USB_IFACE="${USB_IFACE:-usb0}"
+USB_ADDR="${USB_ADDR:-198.51.100.1}"
+USB_GW="${USB_GW:-198.51.100.2}"
+
+ETH_IFACE="${ETH_IFACE:-eth0}"
+ETH_ADDR="${ETH_ADDR:-192.0.2.10}"
+ETH_GW="${ETH_GW:-192.0.2.1}"
+
+SCHEDULER="${SCHEDULER:-usbc_blest}"
+PEER_LO="${PEER_LO:-203.0.113.130/32}"
+
+run() {
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "DRY-RUN: $*"
+  else
+    "$@"
+  fi
+}
+
+run sysctl -w net.mptcp.enabled=1
+run sysctl -w "net.mptcp.scheduler=${SCHEDULER}"
+run ip mptcp limits set subflow 2 add_addr_accepted 2
+run ip mptcp endpoint add "${USB_ADDR}" dev "${USB_IFACE}" id 1 subflow signal
+run ip mptcp endpoint add "${ETH_ADDR}" dev "${ETH_IFACE}" id 2 subflow
+run ip rule add pref 201 from "${USB_ADDR}/32" table 201
+run ip route replace "${PEER_LO}" via "${USB_GW}" dev "${USB_IFACE}" table 201
+run ip rule add pref 202 from "${ETH_ADDR}/32" table 202
+run ip route replace "${PEER_LO}" via "${ETH_GW}" dev "${ETH_IFACE}" table 202

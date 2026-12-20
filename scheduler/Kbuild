@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Out-of-tree kbuild compile-check configuration for mptcp_usbc_blest.
+
+obj-m := mptcp_usbc_blest.o
+ccflags-y += -DMPTCP_USBC_BLEST_STANDALONE -Wall -Werror

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-only
+net.mptcp.enabled=1
+{% if fabric.ports is defined %}
+{% for dev in ['all', 'default'] + (fabric.ports | map('first') | list) %}
+net.ipv4.conf.{{ dev }}.rp_filter=2
+net.ipv4.conf.{{ dev }}.arp_ignore=1
+net.ipv4.conf.{{ dev }}.arp_announce=2
+{% endfor %}
+{% endif %}

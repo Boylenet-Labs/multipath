@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "description": "Example 8-node Möbius chord inventory (RFC 5737 documentation addresses and locally administered MACs only).",
+  "ring_prefix": "198.51.100",
+  "order": [
+    "node-a",
+    "node-b",
+    "node-c",
+    "node-d",
+    "node-e",
+    "node-f",
+    "node-g",
+    "node-h"
+  ],
+  "nodes": {
+    "node-a": {"dev": "eth1", "mac": "02:00:5e:00:53:11", "cidr": "203.0.113.1/30", "usb_peers": [26, 38]},
+    "node-b": {"dev": "eth1", "mac": "02:00:5e:00:53:12", "cidr": "203.0.113.5/30", "usb_peers": [9, 37]},
+    "node-c": {"dev": "eth1", "mac": "02:00:5e:00:53:13", "cidr": "203.0.113.9/30", "usb_peers": [10, 46]},
+    "node-d": {"dev": "eth1", "mac": "02:00:5e:00:53:14", "cidr": "203.0.113.13/30", "usb_peers": [50, 45]},
+    "node-e": {"dev": "eth1", "mac": "02:00:5e:00:53:15", "cidr": "203.0.113.2/30", "usb_peers": [49, 54]},
+    "node-f": {"dev": "eth1", "mac": "02:00:5e:00:53:16", "cidr": "203.0.113.6/30", "usb_peers": [53, 29]},
+    "node-g": {"dev": "eth1", "mac": "02:00:5e:00:53:17", "cidr": "203.0.113.10/30", "usb_peers": [30, 62]},
+    "node-h": {"dev": "eth1", "mac": "02:00:5e:00:53:18", "cidr": "203.0.113.14/30", "usb_peers": [25, 61]}
+  }
+}

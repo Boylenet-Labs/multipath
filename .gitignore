@@ -1,0 +1,27 @@
+# Kernel build outputs
+*.o
+*.ko
+*.cmd
+*.mod
+*.mod.c
+*.order
+Module.symvers
+modules.order
+.cache.mk
+.*.cmd
+.tmp_versions/
+
+# eBPF build outputs
+bpf/vmlinux.h
+bpf/*.bpf.o
+
+# Python / pytest / ruff caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local benchmark artifacts
+benchmarks/out/
+*.local.json

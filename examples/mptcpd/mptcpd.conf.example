@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Example mptcpd configuration for asymmetric USB-C + Ethernet multipath hosts.
+# Install to /etc/mptcpd/mptcpd.conf and adjust plugins/limits to match topology.
+
+log=journal
+plugin-dir=/usr/lib/x86_64-linux-gnu/mptcpd
+path-manager=sspi
+addr-flags=subflow
+notify-flags=existing,track-ips,check-route
+load-plugins=sspi

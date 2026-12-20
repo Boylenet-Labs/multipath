@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "description": "Example 10-node USB-C ring with 4 1GbE Möbius backup chords (RFC 5737 documentation addresses only).",
+  "ring_supernet": "198.51.100.0/24",
+  "chord_supernet": "203.0.113.0/25",
+  "mgmt_supernet": "192.0.2.0/24",
+  "ring_ospf_cost": 10,
+  "chord_cost_floor": 100,
+  "ring_ifaces": ["sl0", "sl1", "dbc0"],
+  "nodes": [
+    {"name": "node-a", "loopback": "203.0.113.129", "platform": "dual-nic-chord", "mac": "02:00:5e:00:53:01"},
+    {"name": "node-b", "loopback": "203.0.113.130", "platform": "ring-only", "mac": "02:00:5e:00:53:02"},
+    {"name": "node-c", "loopback": "203.0.113.131", "platform": "ring-only", "mac": "02:00:5e:00:53:03"},
+    {"name": "node-d", "loopback": "203.0.113.132", "platform": "dual-nic-chord", "mac": "02:00:5e:00:53:04"},
+    {"name": "node-e", "loopback": "203.0.113.133", "platform": "dual-nic-chord", "mac": "02:00:5e:00:53:05"},
+    {"name": "node-f", "loopback": "203.0.113.134", "platform": "dual-nic-chord", "mac": "02:00:5e:00:53:06"},
+    {"name": "node-g", "loopback": "203.0.113.135", "platform": "dual-nic-chord", "mac": "02:00:5e:00:53:07"},
+    {"name": "node-h", "loopback": "203.0.113.136", "platform": "dual-nic-chord", "mac": "02:00:5e:00:53:08"},
+    {"name": "node-i", "loopback": "203.0.113.137", "platform": "dual-nic-chord", "mac": "02:00:5e:00:53:09"},
+    {"name": "node-j", "loopback": "203.0.113.138", "platform": "dual-nic-chord", "mac": "02:00:5e:00:53:0a"}
+  ],
+  "chords": [
+    ["node-a", "node-g"],
+    ["node-d", "node-h"],
+    ["node-e", "node-i"],
+    ["node-f", "node-j"]
+  ]
+}

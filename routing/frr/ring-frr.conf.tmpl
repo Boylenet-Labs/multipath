@@ -1,0 +1,59 @@
+! SPDX-License-Identifier: GPL-2.0-only
+! Asymmetric USB-C Ring FRR Template (BFD 50msx3=150ms + Fast SPF)
+! Rendered or selectively patched per node by routing/frr/frr-bfd-patch.py
+! Preserves OSPF p2p ring topology (sl0/sl1), lo {{LOOPBACK_IP}}/32, and rp_filter=2 asymmetry safety.
+frr defaults traditional
+hostname {{HOSTNAME}}
+log syslog informational
+no ipv6 forwarding
+service integrated-vtysh-config
+!
+ip prefix-list RING-LINKS seq 5 permit {{RING_SUBNET}} le 32
+!
+route-map RING-LINK-ONLY permit 10
+ match ip address prefix-list RING-LINKS
+!
+route-map SET-RING-SRC permit 10
+ set src {{LOOPBACK_IP}}
+!
+ip protocol ospf route-map SET-RING-SRC
+!
+bfd
+ profile {{BFD_PROFILE}}
+  detect-multiplier {{BFD_DETECT_MULTIPLIER}}
+  receive-interval {{BFD_RECEIVE_INTERVAL_MS}}
+  transmit-interval {{BFD_TRANSMIT_INTERVAL_MS}}
+ !
+!
+interface lo
+ ip address {{LOOPBACK_IP}}/32
+!
+interface sl0
+ ip ospf network point-to-point
+ ip ospf cost {{SL0_COST}}
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ ip ospf bfd
+ ip ospf bfd profile {{BFD_PROFILE}}
+!
+interface sl1
+ ip ospf network point-to-point
+ ip ospf cost {{SL1_COST}}
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ ip ospf bfd
+ ip ospf bfd profile {{BFD_PROFILE}}
+!
+router ospf
+ ospf router-id {{LOOPBACK_IP}}
+ passive-interface default
+ no passive-interface sl0
+ no passive-interface sl1
+ network {{LOOPBACK_IP}}/32 area 0
+ network {{RING_SUBNET}} area 0
+ redistribute connected route-map RING-LINK-ONLY
+ maximum-paths 4
+ timers throttle spf 5 50 500
+!
+line vty
+!

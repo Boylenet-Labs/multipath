@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-only
+[Match]
+MACAddress={{ fabric.mac }}
+
+[Link]
+MTUBytes=9000
+
+[Network]
+Address={{ fabric.cidr }}
+DHCP=no
+LinkLocalAddressing=ipv6
+ConfigureWithoutCarrier=yes

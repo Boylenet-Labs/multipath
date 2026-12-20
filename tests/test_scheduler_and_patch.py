@@ -17,6 +17,7 @@ EXPECTED_EXPORTS = (
     "EXPORT_SYMBOL_GPL(mptcp_register_scheduler);",
     "EXPORT_SYMBOL_GPL(mptcp_unregister_scheduler);",
     "EXPORT_SYMBOL_GPL(mptcp_subflow_set_scheduled);",
+    "EXPORT_SYMBOL_GPL(mptcp_subflow_active);",
 )
 
 
@@ -37,9 +38,14 @@ def test_scheduler_key_design_guards() -> None:
         "USBC_BLEST_LAMBDA_NUM\t\t11ULL",
         "USBC_BLEST_LAMBDA_DEN\t\t10ULL",
         "BUILD_BUG_ON(sizeof(struct mptcp_sched_ops) != 128);",
+        "MPTCP_USBC_BLEST_VERIFY_BTF_ABI();",
+        "tcp_rtx_and_write_queues_empty",
+        "usbc_blest_set_timeout",
+        "after64(wnd_end, snd_nxt)",
         "check_mul_overflow",
         "check_add_overflow",
         'no snd_wnd == 0 filter',
+        "return mptcp_register_scheduler(&mptcp_sched_usbc_blest);",
     ):
         assert token in text, f"missing invariant token: {token}"
 
@@ -75,3 +81,8 @@ def test_patch_0003_exports_and_matches_scheduler_source() -> None:
             lines.append(raw[1:])
     expected_lines = SCHED_C.read_text(encoding="utf-8").splitlines()
     assert lines == expected_lines
+
+    # Regression guard (N1): tristate (=m) builds calling non-inline
+    # mptcp_subflow_active() require EXPORT_SYMBOL_GPL(mptcp_subflow_active).
+    if "tristate" in patch_text and "mptcp_subflow_active(" in "\n".join(expected_lines):
+        assert "+EXPORT_SYMBOL_GPL(mptcp_subflow_active);" in patch_text

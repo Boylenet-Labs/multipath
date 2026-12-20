@@ -2,4 +2,4 @@
 # Out-of-tree kbuild compile-check configuration for mptcp_usbc_blest.
 
 obj-m := mptcp_usbc_blest.o
-ccflags-y += -DMPTCP_USBC_BLEST_STANDALONE -Wall -Werror
+ccflags-y += -DMPTCP_USBC_BLEST_STANDALONE -Wall -Wextra -Werror

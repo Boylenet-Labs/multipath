@@ -1,0 +1,36 @@
+{
+  "title": "Boylenet Multipath: Asymmetric USB-C and Ethernet Linux MPTCP Scheduler (usbc_blest), CO-RE eBPF Upgrader, and BTF ABI Harness",
+  "upload_type": "software",
+  "publication_date": "2026-12-20",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "gpl-2.0-only",
+  "creators": [
+    {
+      "name": "Boyle, Matthew",
+      "affiliation": "Boylenet Labs"
+    }
+  ],
+  "description": "Linux MPTCP multipath scheduler (usbc_blest) engineered for asymmetric high-MTU USB-C and Ethernet links with four runtime objective modes (agg, usbc_pref, low_lat, adaptive), a CO-RE eBPF transparent cgroup-v2 TCP-to-MPTCP upgrader, fail-closed build-time BTF ABI verification (scheduler/gen_btf_abi.py), kernel patch 0003 exporting mptcp_subflow_active and four scheduler symbols for tristate (=m) builds, FRR OSPF/BFD templates, and a netns/veth/tc benchmark harness. Preserves the immutable v1 physical negative control (0.002 Gbps CLOSE-WAIT stall from Ubuntu 7.0.0-48 backlog_list livelock and scheduler defects) alongside the recovered 24/24 zero-stall v2 physical matrix reaching 4.322 Gbps (v2_agg nobackup A->B, 0 retrans) and inverted-asymmetry netns tests. Includes S1-S10 C-harness correctness tests compiled with -Wall -Wextra -Werror.",
+  "keywords": [
+    "Linux kernel",
+    "MPTCP",
+    "eBPF",
+    "CO-RE",
+    "BTF",
+    "FRR",
+    "OSPF",
+    "BFD",
+    "USB-C",
+    "Boylenet Labs"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Boylenet-Labs/multipath",
+      "relation": "isSupplementTo",
+      "scheme": "url",
+      "resource_type": "software"
+    }
+  ],
+  "notes": "Zenodo archival metadata for Boylenet-Labs/multipath release v1.0.0 (transferred and renamed from mcboyle/boylenet-multipath; includes PR #6 repository maturity pack from cf92594c7e94fab0516f85e48a901f2d4383c189 on top of a65369bc071f9da182c48cf931af65008e2e324a; 5/5 receipt SHA-256s verified). Loading usbc_blest requires kernel patch 0003 (stock Ubuntu 7.0.0-48-generic lacks the five EXPORT_SYMBOL_GPL symbols and shifts struct offsets by +16 B)."
+}

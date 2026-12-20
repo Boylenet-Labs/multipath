@@ -1,0 +1,26 @@
+# Citation File Format (CFF) 1.2.0
+# After organization transfer, update repository-code and url to https://github.com/Boylenet-Labs/boylenet-multipath
+# Set `date-released` when tagging v0.1.0.
+cff-version: 1.2.0
+title: "Boylenet Multipath"
+message: "If you use Boylenet Multipath in research, benchmarks, or engineering work, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Boyle
+    given-names: Matthew
+    affiliation: "Boylenet Labs"
+repository-code: "https://github.com/mcboyle/boylenet-multipath"
+url: "https://github.com/mcboyle/boylenet-multipath"
+abstract: "Asymmetric USB-C and Ethernet Linux MPTCP scheduler (usbc_blest), CO-RE eBPF transparent TCP-to-MPTCP upgrader, FRR OSPF/BFD routing templates and guards, and a reproducible netns/veth/tc benchmark harness."
+keywords:
+  - linux-kernel
+  - mptcp
+  - ebpf
+  - co-re
+  - networking
+  - frr
+  - ospf
+  - bfd
+  - usb-c
+license: GPL-2.0-only
+version: "0.1.0"

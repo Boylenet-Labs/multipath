@@ -1,5 +1,8 @@
 # Boylenet Multipath
 
+[![CI](https://github.com/mcboyle/boylenet-multipath/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mcboyle/boylenet-multipath/actions/workflows/ci.yml)
+[![License: GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSE)
+
 Asymmetric **USB-C + Ethernet MPTCP** multipath scheduler, transparent cgroup-v2
 CO-RE eBPF TCP->MPTCP upgrader, FRR OSPF+BFD routing templates/guards, and a
 reproducible Linux `netns`/`veth`/`tc` benchmark harness.
@@ -271,6 +274,13 @@ sudo ./benchmarks/run_netns_bench.sh \
   --scenarios asym,flap,mixed-eth-usbc \
   --execute --out-dir benchmarks/out
 ```
+
+## Documentation & Governance
+
+- [Quick Start](docs/QUICKSTART.md)
+- [Hardware Compatibility](docs/HARDWARE_COMPATIBILITY.md)
+- [Changelog](CHANGELOG.md) · [Citation](CITATION.cff)
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Related Repositories
 

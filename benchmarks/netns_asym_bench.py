@@ -226,9 +226,18 @@ def build_setup_commands(
             ["ip", "netns", "exec", ns_h1, "ip", "rule", "add", "pref", str(lp.table_id), "from", f"{lp.h1_ip}/32", "table", str(lp.table_id)],
             ["ip", "netns", "exec", ns_h1, "ip", "route", "replace", f"{H2_LOOPBACK}/32", "via", lp.r1_h1_ip, "dev", lp.h1_if, "table", str(lp.table_id)],
             ["ip", "netns", "exec", ns_h1, "ip", "route", "replace", f"{lp.h2_ip}/32", "via", lp.r1_h1_ip, "dev", lp.h1_if, "table", str(lp.table_id)],
+            ["ip", "netns", "exec", ns_h1, "ip", "route", "replace", f"{lp.h2_ip}/32", "via", lp.r1_h1_ip, "dev", lp.h1_if, "src", lp.h1_ip],
             ["ip", "netns", "exec", ns_h2, "ip", "rule", "add", "pref", str(lp.table_id), "from", f"{lp.h2_ip}/32", "table", str(lp.table_id)],
             ["ip", "netns", "exec", ns_h2, "ip", "route", "replace", f"{H1_LOOPBACK}/32", "via", lp.r1_h2_ip, "dev", lp.h2_if, "table", str(lp.table_id)],
             ["ip", "netns", "exec", ns_h2, "ip", "route", "replace", f"{lp.h1_ip}/32", "via", lp.r1_h2_ip, "dev", lp.h2_if, "table", str(lp.table_id)],
+            ["ip", "netns", "exec", ns_h2, "ip", "route", "replace", f"{lp.h1_ip}/32", "via", lp.r1_h2_ip, "dev", lp.h2_if, "src", lp.h2_ip],
+            # Router-side ingress policy routing so each subflow stays pinned end-to-end
+            ["ip", "netns", "exec", ns_r1, "ip", "rule", "add", "pref", str(lp.table_id), "iif", lp.r1_h1_if, "table", str(lp.table_id)],
+            ["ip", "netns", "exec", ns_r1, "ip", "route", "replace", f"{H2_LOOPBACK}/32", "via", lp.h2_ip, "dev", lp.r1_h2_if, "table", str(lp.table_id)],
+            ["ip", "netns", "exec", ns_r1, "ip", "route", "replace", f"{lp.h2_ip}/32", "dev", lp.r1_h2_if, "table", str(lp.table_id)],
+            ["ip", "netns", "exec", ns_r1, "ip", "rule", "add", "pref", str(lp.table_id + 10), "iif", lp.r1_h2_if, "table", str(lp.table_id + 10)],
+            ["ip", "netns", "exec", ns_r1, "ip", "route", "replace", f"{H1_LOOPBACK}/32", "via", lp.h1_ip, "dev", lp.r1_h1_if, "table", str(lp.table_id + 10)],
+            ["ip", "netns", "exec", ns_r1, "ip", "route", "replace", f"{lp.h1_ip}/32", "dev", lp.r1_h1_if, "table", str(lp.table_id + 10)],
             ["ip", "netns", "exec", ns_h1, "ip", "mptcp", "endpoint", "add", lp.h1_ip, "dev", lp.h1_if, "id", str(lp.mptcp_id), "subflow"],
             ["ip", "netns", "exec", ns_h2, "ip", "mptcp", "endpoint", "add", lp.h2_ip, "dev", lp.h2_if, "id", str(lp.mptcp_id), "signal"],
         ])

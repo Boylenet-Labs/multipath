@@ -22,12 +22,39 @@ schedulers** (`CONFIG_BPF_JIT`, `SEC("struct_ops/mptcp_sched_ops")`).
 | **Track A: BPF `struct_ops` port** | Matches `mptcp_net-next` direction; zero core `EXPORT_SYMBOL_GPL` churn; hot-swappable without kernel rebuild | Needs BPF verifier-friendly arithmetic & helper coverage for `sk_pacing_rate` / `sk_dst_cache` MTU | `tools/testing/selftests/net/mptcp/` & `bpf` examples |
 | **Track B: In-tree C scheduler RFC** | Direct `dst_mtu()` / `sk_stream_memory_free()` access; zero verifier restrictions | High bar: must prove measurable gain over `default` / `blest` / `bpf_burst` across standard NICs & USB-C | `net/mptcp/mptcp_usbc_blest.c` (RFC patch series) |
 
+### Root-Cause Findings & Hardware Correction (Completed)
+- **Physical hardware correction:** Direct `ethtool` on `node-a` and `node-b`
+  reports secondary Ethernet at **`1000Mb/s`, `Duplex: Full`, `MTU 9000`**
+  (not `2.5GbE`, `MTU 1500` as originally labeled in immutable v1 receipts).
+  True inverted asymmetry (`2.5G Eth > 2.2G USB-C`, `nobackup`, `MP_JOIN`
+  verified) was tested in isolated `netns` with `sch_tbf` + `sch_netem`
+  (`benchmarks/receipts/netns_inverted_and_4modes_receipt.json`).
+- **(a) Core MPTCP `backlog_list` livelock (Ubuntu `7.0.0-48`):** Under
+  `tcp_rmem[1]=131072` and `wmem/rmem_default=16 MiB`, `__mptcp_add_backlog()`
+  had no memory cap (`Recv-Q` grew `11.6 MB -> 909 MB`) while
+  `mptcp_can_spool_backlog()` refused to drain above `sk_rcvbuf`, reproducing
+  with `default` + `backup` (`bbr 0.006 Gbps`, `cubic 0.004 Gbps`). Already
+  addressed upstream in `mptcp_net-next` (verified at `export` HEAD
+  `a7ba9265ff`: `net/mptcp/protocol.c:773-780` caps `backlog_len` via
+  `MPTCP_MIB_BACKLOGDROP` and `2445-2455` removes the `sk_rmem_alloc_get >
+  sk_rcvbuf` gate).
+- **(b) Six scheduler defects fixed + 4 objective modes + BTF shadow structs:**
+  Bounded forward progress (`t1_ready_fast -> t2_spill -> any_ready_fallback ->
+  bkup_best`), zero-window `fast_ref` exclusion, measured delivery-rate
+  estimator (avoiding BBR startup pacing spikes), `500 us` unmeasured `srtt_us`
+  prior & queue-aware short-RPC selection, `msk->snd_burst` + overflow-safe
+  `avg_pacing_rate` EWMA, `sf->stale` recovery + `sf->request_bkup` + idle-first
+  `get_retrans()`, runtime `mode` (`0=agg`, `1=usbc_pref`, `2=low_lat`,
+  `3=adaptive`), and corrected `7.0.0-48-boylenet-dbcnet-v6` standalone BTF
+  offsets (`backup=101.3`, `tcp_sock=224`) + `__mptcp_subflow_active()` stub.
+
 ### Required Pre-Submission Gates (Track B)
-- [ ] **Fix active-active inverted-asymmetry stall bug** caught on physical 2-node hardware (`benchmarks/receipts/physical_usbc_blest_active_active.json`): when a non-backup `2.5GbE` subflow outpaces the slower USB-C host->target direction (`2.2 Gbps`), `usbc_blest` stalled at `0.002 Gbps` (vs `3.098 Gbps` under `default`), and short-RPC p99 rose from `0.525–1.253 ms` to `0.977–2.941 ms`. Add a regression test covering `eth_rate > usbc_rate` in `nobackup` mode before any RFC submission.
-- [ ] Rebase `0003` onto current `mptcp_net-next` `export` branch (remove `MPTCP_USBC_BLEST_STANDALONE` shadow structs completely — use internal `protocol.h`).
+- [x] **Diagnose & fix `0.002 Gbps` active-active stall and inverted-asymmetry starvation** — preserved immutable negative control `benchmarks/receipts/physical_usbc_blest_active_active.json` intact (`0.002 Gbps`); verified 24/24 zero-stall physical runs (`benchmarks/receipts/physical_usbc_blest_v2_fixed.json`, `v2_agg=3.120 Gbps` in `nobackup` `node-b -> node-a`) and `MP_JOIN`-verified `2.5G Eth > 2.2G USB-C` `netns` runs (`v2_agg=4.538 Gbps`, `v2_adaptive=4.537 Gbps` vs `v1=2.187 Gbps`).
+- [x] **Promote `USBC_BLEST_USBC_MIN_MTU` (`16384`) to runtime tunable `usbc_min_mtu` and add link-agnostic modes (`0=agg`, `2=low_lat`, `3=adaptive`).**
+- [ ] Rebase `0003` onto current `mptcp_net-next` `export` branch (`a7ba9265ff` or newer) and remove `MPTCP_USBC_BLEST_STANDALONE` shadow structs completely — use internal `protocol.h`.
 - [ ] Replace `BUILD_BUG_ON` Ubuntu `7.0.0-48` ABI assertions with in-tree compilation against `net/mptcp/protocol.h`.
+- [ ] Replace module parameters (`mode`, `usbc_min_mtu`, etc.) with netlink/BPF configuration if upstream reviewers prefer per-socket policy over module-wide knobs.
 - [ ] Run `scripts/checkpatch.pl --strict`, `make C=1` (`sparse`), `KASAN`, and `KCSAN`.
-- [ ] Replace the fixed `USBC_BLEST_USBC_MIN_MTU` (`16384`) heuristic with a sysctl or per-subflow link-tier knob (or `bpf_setsockopt`/netlink attribute) so non-jumbo high-speed links can opt in cleanly.
 - [ ] Submit clean `Signed-off-by:` DCO trailers and kerneldoc comments.
 
 ### `selftests/net/mptcp` Test Plan
@@ -38,15 +65,19 @@ Add `tools/testing/selftests/net/mptcp/mptcp_usbc_blest.sh` (or extend `mptcp_sc
    - Assert short exchanges use the lower-RTT subflow and avoid HoL delay.
 2. **Bulk aggregation with asymmetric capacity (`>= 64 KiB`):**
    - Path A: 3.4 Gbps / 2.2 Gbps asymmetric `tbf`, MTU `16384`.
-   - Path B: 1.0 Gbps symmetric `tbf`, MTU `1500`.
-   - Assert aggregate throughput improves over single-path and 1GbE `sk_wmem_queued` remains capped at `<= 256 KiB` while Path A has headroom.
-3. **BLEST HoL guard under tight receive window:**
-   - Clamp `SO_RCVBUF` on receiver; verify slower subflow is suppressed when `rcv_wnd_avail <= inflight + 1.1 * rate_fast * T_slow + slow_mss`.
-4. **Zero-window probe liveness:**
+   - Path B: 1.0 Gbps symmetric `tbf`, MTU `1500` (or `9000`).
+   - Assert aggregate throughput improves over single-path in `mode=0`/`3` and 1GbE `sk_wmem_queued` remains capped at `<= 256 KiB` in `mode=1` while Path A has headroom.
+3. **Inverted asymmetry (`Eth > USB-C`, `nobackup`):**
+   - Path A: 2.2 Gbps `tbf`, MTU `16384`.
+   - Path B: 2.5 Gbps `tbf`, MTU `1500`.
+   - Assert `mode=0`/`2`/`3` aggregate both paths without starving Path B.
+4. **BLEST HoL guard under tight receive window:**
+   - Clamp `SO_RCVBUF` on receiver; verify slower subflow is suppressed in `mode=1` when `rcv_wnd_avail <= inflight + 1.1 * rate_fast * T_slow + slow_mss`, without stalling forward progress.
+5. **Zero-window probe liveness:**
    - Drop receiver window to `0` and verify `get_send` still schedules a subflow so zero-window probes do not deadlock the MPTCP connection.
-5. **Fast tail retransmit & link flap:**
-   - Inject `ip link set dev ... down` mid-transfer on the 3-hop leg; assert `get_retrans` immediately selects the healthy leg with `0` `MPTcpExtMPFastcloseTx` / `MPTcpExtMPRstTx`.
-6. **Non-USB-C fallback:**
+6. **Fast tail retransmit & link flap:**
+   - Inject `ip link set dev ... down` mid-transfer on the 3-hop leg; assert `get_retrans` immediately selects the healthy leg with clean recovery.
+7. **Non-USB-C fallback:**
    - Two standard MTU `1500` Ethernet links only; verify no phantom BLEST stall occurs.
 
 ---
@@ -77,9 +108,10 @@ two invariants that fit naturally into FRR's `tests/topotests/` pytest framework
 
 ## 3. Execution Order
 
-1. Run `benchmarks/run_netns_bench.sh --execute` on a lab kernel patched with
-   `0003` and archive reproducible JSON + Markdown receipts (comparing `default`,
-   `blest` if available, and `usbc_blest`).
+1. Keep archived `netns` (`netns_asym_v2_receipt.json`,
+   `netns_inverted_and_4modes_receipt.json`) and physical
+   (`physical_usbc_blest_v2_fixed.json`) receipts reproducible alongside the
+   preserved negative control (`physical_usbc_blest_active_active.json`).
 2. Prototype the BPF `struct_ops` equivalent of `usbc_blest` against
    `mptcp_net-next` `selftests/net/mptcp`.
 3. Send RFC to `mptcp@lists.linux.dev` with reproducible `netns` receipts

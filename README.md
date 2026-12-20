@@ -248,7 +248,10 @@ other backup runs stayed `<= 0.57 MiB` on Ethernet.
 ## Build & Verification
 
 ```bash
-# 1. Standalone scheduler compile check (Linux 7.0.0-48 BTF ABI)
+# 1. Standalone scheduler compile check (0003-patched custom Linux 7.0.0-48 BTF:
+#    inet_connection_sock=1424, bytes_sent=1448; stock Ubuntu 7.0.0-48-generic
+#    is 1440 / 1464 (+16 B shift) and intentionally trips BUILD_BUG_ON unless
+#    offsets are adjusted or compiled in-tree via patch 0003)
 make -C scheduler KDIR=/lib/modules/$(uname -r)/build all
 
 # 2. CO-RE eBPF TCP->MPTCP upgrader build

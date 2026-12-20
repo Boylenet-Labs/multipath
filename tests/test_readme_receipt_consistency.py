@@ -29,7 +29,7 @@ spec.loader.exec_module(opsec)
 
 # Additional tokens not covered by opsec_hygiene_check.py (which already checks
 # private IPv4, internal hostnames, and personal paths).
-EXTRA_FORBIDDEN_RE = re.compile(r"(?:/dev/shm/bd-|enp128s31f6)")
+EXTRA_FORBIDDEN_RE = re.compile(r"(?:/dev/shm/bd-|\benp\d+s\d+f\d+\b)")
 
 
 def _reject_nonfinite(token: str) -> Any:

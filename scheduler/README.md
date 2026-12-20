@@ -38,9 +38,15 @@ symbols needed by a loadable module:
 4. `mptcp_subflow_set_scheduled`
 
 `mptcp_usbc_blest.c` includes `MPTCP_USBC_BLEST_STANDALONE` shadow structures
-verified against Ubuntu `7.0.0-48-generic` BTF (`BUILD_BUG_ON` asserts on
-`sizeof(struct mptcp_sched_ops) == 128` and member offsets) **for out-of-tree
-compile checking only**. To load and select `usbc_blest` on a running kernel:
+verified against the `0003`-patched custom Linux `7.0.0-48` kernel BTF
+(`7.0.0-48-boylenet-dbcnet-v6`: `sizeof(struct inet_connection_sock) == 1424`,
+`offsetof(struct mptcp_sock, bytes_sent) == 1448`, `backup=101.3`,
+`tcp_sock=224`, and `sizeof(struct mptcp_sched_ops) == 128`, all enforced by
+`BUILD_BUG_ON`) **for out-of-tree compile checking against that ABI**. Stock
+Ubuntu `7.0.0-48-generic` has `sizeof(struct inet_connection_sock) == 1440`
+(`bytes_sent == 1464`, `+16 B` shift) and intentionally trips `BUILD_BUG_ON`
+unless the shadow offsets are adjusted or the scheduler is compiled in-tree via
+patch `0003`. To load and select `usbc_blest` on a running kernel:
 
 1. Apply [`patches/0003-mptcp-export-sched-ops-and-add-usbc-blest.patch`](patches/0003-mptcp-export-sched-ops-and-add-usbc-blest.patch)
    to your kernel tree (adds `EXPORT_SYMBOL_GPL` for the four hooks above and
@@ -54,5 +60,8 @@ for the upstreaming path (including the alternative BPF `struct_ops` scheduler p
 ## Standalone Compile Check
 
 ```bash
+# Targets 0003-patched custom Linux 7.0.0-48 BTF (bytes_sent=1448,
+# inet_connection_sock=1424); stock Ubuntu 7.0.0-48-generic (1464 / 1440,
+# +16 B shift) intentionally fails BUILD_BUG_ON unless built in-tree.
 make -C scheduler KDIR=/lib/modules/$(uname -r)/build all
 ```

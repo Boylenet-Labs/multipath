@@ -528,11 +528,17 @@ def cmd_status(args: argparse.Namespace) -> int:
         excluded_comms=args.exclude_comm or list(DEFAULT_EXCLUDED_COMMS),
         subnets=args.subnet or list(DEFAULT_CLUSTER_SUBNETS),
     )
-    pinned_files = sorted(str(p.relative_to(pin_dir)) for p in pin_dir.rglob("*")) if pin_dir.exists() else []
+    bpffs_readable = True
+    try:
+        pinned_files = sorted(str(p.relative_to(pin_dir)) for p in pin_dir.rglob("*")) if pin_dir.exists() else []
+    except PermissionError:
+        bpffs_readable = False
+        pinned_files = []
     status: dict[str, Any] = {
         "action": "status",
         "dry_run": args.dry_run,
         "pin_dir": str(pin_dir),
+        "bpffs_readable": bpffs_readable,
         "active": bool(pinned_files),
         "pinned_objects": pinned_files,
         "configured_plan": plan,
@@ -540,7 +546,11 @@ def cmd_status(args: argparse.Namespace) -> int:
     }
 
     stats_pin = pin_dir / "maps" / "stats_map"
-    if not args.dry_run and stats_pin.exists():
+    try:
+        has_stats_pin = bpffs_readable and stats_pin.exists()
+    except PermissionError:
+        has_stats_pin = False
+    if not args.dry_run and has_stats_pin:
         try:
             bt = _require_bpftool()
             res = _run([bt, "-j", "map", "dump", "pinned", str(stats_pin)])

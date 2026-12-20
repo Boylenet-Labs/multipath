@@ -1,4 +1,4 @@
-# boylenet-multipath
+# Boylenet Multipath
 
 Asymmetric **USB-C + Ethernet MPTCP** multipath scheduler, transparent cgroup-v2
 CO-RE eBPF TCP->MPTCP upgrader, FRR OSPF+BFD routing templates/guards, and a

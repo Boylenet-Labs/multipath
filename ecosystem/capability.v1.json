@@ -1,0 +1,24 @@
+{
+  "schema_version": "boylenet.ecosystem.capability.v1",
+  "project_id": "boylenet-multipath",
+  "version": "1.0.0",
+  "role": "workload_runtime",
+  "execution_mode": "live_optional",
+  "side_effects": {
+    "network_egress": true,
+    "live_hardware_mutation": true,
+    "subprocess_execution": true
+  },
+  "consumes_schemas": [],
+  "produces_schemas": [
+    "boylenet.multipath.netns_inverted_and_4modes.v1",
+    "netns-asym-bench-v1",
+    "boylenet.multipath.physical_active_active.v1",
+    "boylenet.multipath.physical_usbc_blest.v1",
+    "boylenet.multipath.physical_usbc_blest_v2_fixed.v1"
+  ],
+  "power_meter_sources": [],
+  "legacy_adapted": false,
+  "source_schema": "boylenet.multipath.netns_inverted_and_4modes.v1",
+  "notes": "GPL-2.0-only asymmetric USB-C+Ethernet MPTCP scheduler (usbc_blest), CO-RE eBPF TCP-to-MPTCP upgrader, FRR OSPF/BFD guards, and netns/physical benchmark harness. Offline verification/dry-run needs zero sibling repos or live privileges; optional live tools mutate kernel BPF/MPTCP/routing state or probe SSH inventory. Produces netns_inverted_and_4modes.v1, netns-asym-bench-v1, physical_active_active.v1, physical_usbc_blest.v1, and physical_usbc_blest_v2_fixed.v1."
+}
